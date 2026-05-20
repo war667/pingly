@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}New Message — Pingly{% endblock %}
+{% block content %}
+<h1>New Message</h1>
+<p class="lead">Compose a one-time or recurring SMS.</p>
+
+<form method="post" action="{{ url_for('new_message') }}" class="form" id="newmsg-form">
+    <input type="hidden" name="action" value="preview">
+
+    {% if contacts %}
+    <label>
+        Pick from address book (optional)
+        <select id="contact-picker">
+            <option value="">— pick a contact —</option>
+            {% for c in contacts %}
+                <option value="{{ c.id }}" data-name="{{ c.name }}" data-phone="{{ c.phone }}">{{ c.name }} — {{ c.phone }}</option>
+            {% endfor %}
+        </select>
+        <small class="hint">Or <a href="{{ url_for('contact_new') }}">add a contact</a> · <a href="{{ url_for('contacts_list') }}">manage</a></small>
+    </label>
+    {% else %}
+    <p class="hint" style="margin-bottom:16px;">Tip: <a href="{{ url_for('contact_new') }}">add contacts</a> to your address book to skip typing names and numbers.</p>
+    {% endif %}
+
+    <label>
+        Recipient name
+        <input type="text" name="name" value="{{ form.name }}" placeholder="Pete">
+        {% if errors.name %}<small class="err">{{ errors.name }}</small>{% endif %}
+    </label>
+
+    <label>
+        Phone number
+        <input type="text" name="phone" value="{{ form.phone }}" placeholder="+14155551212">
+        <small class="hint">E.164 format with country code.</small>
+        {% if errors.phone %}<small class="err">{{ errors.phone }}</small>{% endif %}
+    </label>
+
+    <label>
+        Message
+        <textarea name="message" rows="4" placeholder="Hey Pete, quick reminder…">{{ form.message }}</textarea>
+        {% if errors.message %}<small class="err">{{ errors.message }}</small>{% endif %}
+    </label>
+
+    <label class="checkbox-row">
+        <input type="checkbox" name="send_now" id="send-now" {% if form.send_now %}checked{% endif %}>
+        Send now — queue immediately (worker dispatches on next poll, ~30s)
+    </label>
+
+    <fieldset class="schedule-block">
+        <legend>Schedule for</legend>
+        <div class="row">
+            <label>
+                Date
+                <input type="date" name="send_date" id="send-date" value="{{ form.send_date }}">
+            </label>
+            <label>
+                Time
+                <div class="time-picker">
+                    <select name="send_hour" id="send-hour" aria-label="Hour">
+                        {% for h in range(1, 13) %}
+                        <option value="{{ h }}" {% if form.send_hour|string == h|string %}selected{% endif %}>{{ h }}</option>
+                        {% endfor %}
+                    </select>
+                    <span class="sep">:</span>
+                    <select name="send_minute" id="send-minute" aria-label="Minute">
+                        {% for m in range(60) %}
+                        <option value="{{ '%02d' % m }}" {% if form.send_minute == '%02d'|format(m) %}selected{% endif %}>{{ '%02d' % m }}</option>
+                        {% endfor %}
+                    </select>
+                    <select name="send_ampm" id="send-ampm" aria-label="AM or PM">
+                        <option value="AM" {% if form.send_ampm == 'AM' %}selected{% endif %}>AM</option>
+                        <option value="PM" {% if form.send_ampm == 'PM' %}selected{% endif %}>PM</option>
+                    </select>
+                </div>
+            </label>
+        </div>
+        <div class="presets">
+            <span class="hint">Quick pick:</span>
+            <button type="button" class="chip" data-preset="today-9">Today 9 AM</button>
+            <button type="button" class="chip" data-preset="today-noon">Noon</button>
+            <button type="button" class="chip" data-preset="today-6">6 PM</button>
+            <button type="button" class="chip" data-preset="today-623pm">6:23 PM</button>
+            <button type="button" class="chip" data-preset="tomorrow-9">Tomorrow 9 AM</button>
+            <button type="button" class="chip" data-preset="next-hour">+1 hour</button>
+        </div>
+        {% if errors.send_at %}<small class="err">{{ errors.send_at }}</small>{% endif %}
+    </fieldset>
+
+    <label>
+        Recurrence
+        <select name="recurrence">
+            <option value="none"    {% if form.recurrence == 'none'    %}selected{% endif %}>None — one-time send</option>
+            <option value="daily"   {% if form.recurrence == 'daily'   %}selected{% endif %}>Daily</option>
+            <option value="weekly"  {% if form.recurrence == 'weekly'  %}selected{% endif %}>Weekly</option>
+            <option value="monthly" {% if form.recurrence == 'monthly' %}selected{% endif %}>Monthly</option>
+        </select>
+        <small class="hint">Recurring messages auto-queue the next occurrence after each send. Cancel a pending occurrence to stop the series.</small>
+        {% if errors.recurrence %}<small class="err">{{ errors.recurrence }}</small>{% endif %}
+    </label>
+
+    <div class="actions">
+        <button type="submit" class="primary">Preview</button>
+        <a class="btn-link" href="{{ url_for('dashboard') }}">Cancel</a>
+    </div>
+</form>
+
+<script>
+(function () {
+    var sendNow  = document.getElementById('send-now');
+    var dateEl   = document.getElementById('send-date');
+    var hourEl   = document.getElementById('send-hour');
+    var minuteEl = document.getElementById('send-minute');
+    var ampmEl   = document.getElementById('send-ampm');
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function setDateTime(d) {
+        dateEl.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+        var h24 = d.getHours();
+        var ampm = h24 >= 12 ? 'PM' : 'AM';
+        var h12 = h24 % 12; if (h12 === 0) h12 = 12;
+        hourEl.value   = String(h12);
+        minuteEl.value = pad(d.getMinutes());
+        ampmEl.value   = ampm;
+    }
+    function sync() {
+        var on = sendNow.checked;
+        [dateEl, hourEl, minuteEl, ampmEl].forEach(function(el){ el.disabled = on; });
+    }
+    sendNow.addEventListener('change', sync);
+    sync();
+
+    var picker = document.getElementById('contact-picker');
+    if (picker) {
+        picker.addEventListener('change', function () {
+            var opt = this.selectedOptions[0];
+            if (opt && opt.dataset.name) {
+                document.querySelector('input[name=name]').value  = opt.dataset.name;
+                document.querySelector('input[name=phone]').value = opt.dataset.phone;
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            sendNow.checked = false; sync();
+            var d = new Date();
+            switch (btn.getAttribute('data-preset')) {
+                case 'today-9':     d.setHours(9, 0, 0, 0); break;
+                case 'today-noon':  d.setHours(12, 0, 0, 0); break;
+                case 'today-6':     d.setHours(18, 0, 0, 0); break;
+                case 'today-623pm': d.setHours(18, 23, 0, 0); break;
+                case 'tomorrow-9':  d.setDate(d.getDate()+1); d.setHours(9, 0, 0, 0); break;
+                case 'next-hour':   d.setMinutes(0, 0, 0); d.setHours(d.getHours()+1); break;
+            }
+            setDateTime(d);
+        });
+    });
+})();
+</script>
+{% endblock %}

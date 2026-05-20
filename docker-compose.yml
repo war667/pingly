@@ -1,0 +1,30 @@
+services:
+  web:
+    build: .
+    image: pingly:latest
+    container_name: pingly-web
+    command: ["python", "app.py", "web"]
+    env_file: .env
+    environment:
+      PINGLY_DB: /data/pingly.db
+    ports:
+      - "8080:5000"
+    volumes:
+      - pingly-data:/data
+    restart: unless-stopped
+
+  worker:
+    image: pingly:latest
+    container_name: pingly-worker
+    command: ["python", "app.py", "worker"]
+    env_file: .env
+    environment:
+      PINGLY_DB: /data/pingly.db
+    volumes:
+      - pingly-data:/data
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  pingly-data:

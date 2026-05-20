@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Contacts — Pingly{% endblock %}
+{% block content %}
+<div class="page-head">
+    <h1>Address Book</h1>
+    <a class="btn primary" href="{{ url_for('contact_new') }}">+ New Contact</a>
+</div>
+
+{% if contacts %}
+<table class="messages">
+    <thead>
+        <tr><th>#</th><th>Name</th><th>Phone</th><th>Notes</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+    {% for c in contacts %}
+        <tr>
+            <td>{{ c.id }}</td>
+            <td>{{ c.name }}</td>
+            <td><code>{{ c.phone }}</code></td>
+            <td class="preview">{% if c.notes %}{{ c.notes[:80] }}{% if c.notes|length > 80 %}…{% endif %}{% else %}<small>—</small>{% endif %}</td>
+            <td>
+                <a href="{{ url_for('new_message', contact_id=c.id) }}">Text</a> ·
+                <a href="{{ url_for('contact_edit', contact_id=c.id) }}">Edit</a> ·
+                <form method="post" action="{{ url_for('contact_delete', contact_id=c.id) }}" class="inline" onsubmit="return confirm('Delete {{ c.name|e }}?');">
+                    <button type="submit" class="link danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">No contacts yet. <a href="{{ url_for('contact_new') }}">Add your first one</a>.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Pingly{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+    <div class="brand"><a href="{{ url_for('dashboard') }}">Pingly</a></div>
+    <nav>
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('new_message') }}">New Message</a>
+        <a href="{{ url_for('contacts_list') }}">Contacts</a>
+        <a href="{{ url_for('import_csv_view') }}">Import CSV</a>
+    </nav>
+</header>
+
+{% if live_sends_enabled %}
+<div class="banner banner-live">LIVE sending is ENABLED. Real SMS will be dispatched at scheduled times.</div>
+{% else %}
+<div class="banner banner-dry">Dry-run mode. No real SMS will be sent. Set ENABLE_LIVE_SENDS=true to enable.</div>
+{% endif %}
+
+<main class="container">
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% if msgs %}
+            <ul class="flashes">
+            {% for category, msg in msgs %}
+                <li class="flash flash-{{ category }}">{{ msg }}</li>
+            {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <small>Pingly — personal SMS scheduling</small>
+</footer>
+</body>
+</html>

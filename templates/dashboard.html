@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Pingly{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<div class="stats">
+    <a class="stat stat-pending {% if status_filter == 'pending' %}active{% endif %}" href="{{ url_for('dashboard', status='pending') }}">
+        <span class="stat-num">{{ counts.pending }}</span><span class="stat-label">Pending</span>
+    </a>
+    <a class="stat stat-sent {% if status_filter == 'sent' %}active{% endif %}" href="{{ url_for('dashboard', status='sent') }}">
+        <span class="stat-num">{{ counts.sent }}</span><span class="stat-label">Sent</span>
+    </a>
+    <a class="stat stat-failed {% if status_filter == 'failed' %}active{% endif %}" href="{{ url_for('dashboard', status='failed') }}">
+        <span class="stat-num">{{ counts.failed }}</span><span class="stat-label">Failed</span>
+    </a>
+    <a class="stat stat-cancelled {% if status_filter == 'cancelled' %}active{% endif %}" href="{{ url_for('dashboard', status='cancelled') }}">
+        <span class="stat-num">{{ counts.cancelled }}</span><span class="stat-label">Cancelled</span>
+    </a>
+    {% if status_filter %}
+        <a class="stat stat-clear" href="{{ url_for('dashboard') }}">Clear filter</a>
+    {% endif %}
+</div>
+
+{% if messages %}
+<table class="messages">
+    <thead>
+        <tr>
+            <th>#</th><th>Name</th><th>Phone</th><th>Message</th><th>Send At</th><th>Status</th><th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for m in messages %}
+        <tr class="row-status-{{ m.status }}">
+            <td>{{ m.id }}</td>
+            <td>{{ m.name }}</td>
+            <td>{{ m.phone }}</td>
+            <td class="preview">{{ m.message[:60] }}{% if m.message|length > 60 %}…{% endif %}</td>
+            <td>
+                {{ m.send_at }}
+                {% if m.recurrence and m.recurrence != 'none' %}
+                    <div><small class="badge badge-recurrence">↻ {{ m.recurrence }}</small></div>
+                {% endif %}
+            </td>
+            <td><span class="badge badge-{{ m.status }}">{{ m.status }}</span></td>
+            <td>
+                <a href="{{ url_for('message_detail', message_id=m.id) }}">View</a>
+                {% if m.status == 'pending' %}
+                    <form method="post" action="{{ url_for('cancel_message', message_id=m.id) }}" class="inline">
+                        <button type="submit" class="link danger">Cancel</button>
+                    </form>
+                {% elif m.status == 'failed' %}
+                    <form method="post" action="{{ url_for('retry_message', message_id=m.id) }}" class="inline">
+                        <button type="submit" class="link">Retry</button>
+                    </form>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="empty">No messages{% if status_filter %} with status “{{ status_filter }}”{% endif %}. <a href="{{ url_for('new_message') }}">Add one</a>.</p>
+{% endif %}
+{% endblock %}

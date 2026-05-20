@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Confirm Message — Pingly{% endblock %}
+{% block content %}
+<h1>Confirm Message</h1>
+
+<p class="lead">Review and confirm. Nothing has been saved yet.</p>
+
+<dl class="preview-box">
+    <dt>Name</dt><dd>{{ cleaned.name }}</dd>
+    <dt>Phone</dt><dd>{{ cleaned.phone }}</dd>
+    <dt>Send at</dt><dd>{{ cleaned.send_at }}</dd>
+    <dt>Recurrence</dt><dd>{{ cleaned.recurrence }}{% if cleaned.recurrence != 'none' %} — next occurrence auto-queued after each send{% endif %}</dd>
+    <dt>Message</dt><dd class="msg">{{ cleaned.message }}</dd>
+    <dt>Length</dt><dd>{{ cleaned.message|length }} char(s)</dd>
+</dl>
+
+<form method="post" action="{{ url_for('new_message') }}" class="form inline-form">
+    <input type="hidden" name="name" value="{{ form.name }}">
+    <input type="hidden" name="phone" value="{{ form.phone }}">
+    <input type="hidden" name="message" value="{{ form.message }}">
+    <input type="hidden" name="send_date" value="{{ form.send_date }}">
+    <input type="hidden" name="send_hour" value="{{ form.send_hour }}">
+    <input type="hidden" name="send_minute" value="{{ form.send_minute }}">
+    <input type="hidden" name="send_ampm" value="{{ form.send_ampm }}">
+    {% if form.send_now %}<input type="hidden" name="send_now" value="on">{% endif %}
+    <input type="hidden" name="recurrence" value="{{ form.recurrence }}">
+    <input type="hidden" name="action" value="confirm">
+    <div class="actions">
+        <button type="submit" class="primary">Confirm &amp; Schedule</button>
+        <a class="btn-link" href="{{ url_for('new_message') }}">← Edit</a>
+    </div>
+</form>
+{% endblock %}

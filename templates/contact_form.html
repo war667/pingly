@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{% if contact %}Edit Contact{% else %}New Contact{% endif %} — Pingly{% endblock %}
+{% block content %}
+<h1>{% if contact %}Edit Contact #{{ contact.id }}{% else %}New Contact{% endif %}</h1>
+
+<form method="post" class="form">
+    <label>
+        Name
+        <input type="text" name="name" value="{{ form.name }}" placeholder="Pete">
+        {% if errors.name %}<small class="err">{{ errors.name }}</small>{% endif %}
+    </label>
+
+    <label>
+        Phone
+        <input type="text" name="phone" value="{{ form.phone }}" placeholder="+14155551212">
+        <small class="hint">E.164 format with country code.</small>
+        {% if errors.phone %}<small class="err">{{ errors.phone }}</small>{% endif %}
+    </label>
+
+    <label>
+        Notes (optional)
+        <textarea name="notes" rows="3" placeholder="College roommate / climbing partner / …">{{ form.notes }}</textarea>
+    </label>
+
+    <div class="actions">
+        <button type="submit" class="primary">{% if contact %}Save{% else %}Add Contact{% endif %}</button>
+        <a class="btn-link" href="{{ url_for('contacts_list') }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

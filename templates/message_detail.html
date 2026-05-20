@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Message #{{ m.id }} — Pingly{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('dashboard') }}">&larr; Back to dashboard</a></p>
+
+<h1>Message #{{ m.id }} <span class="badge badge-{{ m.status }}">{{ m.status }}</span></h1>
+
+<dl class="preview-box">
+    <dt>Name</dt><dd>{{ m.name }}</dd>
+    <dt>Phone</dt><dd>{{ m.phone }}</dd>
+    <dt>Send at</dt><dd>{{ m.send_at }}</dd>
+    <dt>Recurrence</dt><dd>
+        {{ m.recurrence or 'none' }}
+        {% if m.recurrence and m.recurrence != 'none' %}
+            {% if m.series_id %}<small>(series #{{ m.series_id }})</small>{% endif %}
+            {% if m.status == 'pending' %}
+                <div><small>Cancelling this message stops the series — no further occurrences will be queued.</small></div>
+            {% endif %}
+        {% endif %}
+    </dd>
+    <dt>Message</dt><dd class="msg">{{ m.message }}</dd>
+    <dt>Created</dt><dd>{{ m.created_at }}</dd>
+    <dt>Updated</dt><dd>{{ m.updated_at }}</dd>
+    {% if m.sent_at %}<dt>Sent at</dt><dd>{{ m.sent_at }}</dd>{% endif %}
+    {% if m.twilio_sid %}<dt>Twilio SID</dt><dd><code>{{ m.twilio_sid }}</code></dd>{% endif %}
+    {% if m.error_message %}<dt>Error</dt><dd class="err-box">{{ m.error_message }}</dd>{% endif %}
+</dl>
+
+<div class="actions">
+{% if m.status == 'pending' %}
+    <form method="post" action="{{ url_for('cancel_message', message_id=m.id) }}">
+        <button type="submit" class="danger">Cancel message</button>
+    </form>
+{% elif m.status == 'failed' %}
+    <form method="post" action="{{ url_for('retry_message', message_id=m.id) }}">
+        <button type="submit" class="primary">Retry (requeue)</button>
+    </form>
+{% endif %}
+</div>
+{% endblock %}

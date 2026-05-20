@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Import CSV — Pingly{% endblock %}
+{% block content %}
+<h1>Import CSV</h1>
+
+<p>CSV must have a header with: <code>name, phone, message, send_at</code>. Times in <code>YYYY-MM-DD HH:MM</code>.</p>
+
+<form method="post" enctype="multipart/form-data" class="form">
+    <label>
+        CSV file
+        <input type="file" name="file" accept=".csv,text/csv" required>
+    </label>
+    <div class="actions">
+        <button type="submit">Import</button>
+    </div>
+</form>
+
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+
+{% if summary %}
+<h2>Results — {{ summary.imported }} imported, {{ summary.failed }} failed</h2>
+<table class="messages">
+    <thead><tr><th>Row</th><th>Status</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for r in summary.results %}
+        <tr>
+            <td>{{ r.row_number }}</td>
+            <td>
+                {% if r.ok %}
+                    <span class="badge badge-sent">imported (#{{ r.message_id }})</span>
+                {% else %}
+                    <span class="badge badge-failed">failed</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if r.ok %}
+                    {{ r.raw.name }} — {{ r.raw.phone }} — {{ r.raw.send_at }}
+                {% else %}
+                    {% for field, msg in r.errors.items() %}<div><strong>{{ field }}:</strong> {{ msg }}</div>{% endfor %}
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %}
