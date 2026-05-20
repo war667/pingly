@@ -17,6 +17,8 @@ class Config:
     db_path: str
     flask_host: str
     flask_port: int
+    auth_username: str
+    auth_password_hash: str
 
 
 def load_config() -> Config:
@@ -28,4 +30,6 @@ def load_config() -> Config:
         db_path=os.environ.get("PINGLY_DB", "pingly.db"),
         flask_host=os.environ.get("FLASK_HOST", "0.0.0.0"),
         flask_port=int(os.environ.get("FLASK_PORT", "5000")),
+        auth_username=os.environ.get("PINGLY_USERNAME", "admin"),
+        auth_password_hash=os.environ.get("PINGLY_PASSWORD_HASH", ""),
     )

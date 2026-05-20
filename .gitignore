@@ -1,8 +1,10 @@
 __pycache__/
 *.pyc
 .env
+auth.env
 *.db
 *.db-journal
 .venv/
 venv/
 .DS_Store
+.claude/

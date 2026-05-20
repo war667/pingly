@@ -11,10 +11,13 @@ from flask import (
     redirect,
     render_template,
     request,
+    session,
     url_for,
 )
+from werkzeug.security import check_password_hash
 
 from . import db
+from .auth import login_required
 from .config import Config, load_config
 from .csv_import import import_csv
 from .validators import validate_contact_payload, validate_message_payload
@@ -55,9 +58,33 @@ def create_app(cfg: Config = None) -> Flask:
         return {
             "live_sends_enabled": cfg.enable_live_sends,
             "now": datetime.now(),
+            "logged_in": session.get("logged_in", False),
         }
 
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        error = None
+        if request.method == "POST":
+            username = request.form.get("username", "")
+            password = request.form.get("password", "")
+            if (
+                username == cfg.auth_username
+                and cfg.auth_password_hash
+                and check_password_hash(cfg.auth_password_hash, password)
+            ):
+                session["logged_in"] = True
+                session.permanent = True
+                return redirect(url_for("dashboard"))
+            error = "Invalid username or password."
+        return render_template("login.html", error=error)
+
+    @app.route("/logout", methods=["POST"])
+    def logout():
+        session.clear()
+        return redirect(url_for("login"))
+
     @app.route("/")
+    @login_required
     def dashboard():
         status_filter = request.args.get("status") or None
         if status_filter and status_filter not in db.VALID_STATUSES:
@@ -72,6 +99,7 @@ def create_app(cfg: Config = None) -> Flask:
         )
 
     @app.route("/messages/new", methods=["GET", "POST"])
+    @login_required
     def new_message():
         form = {
             "name": "", "phone": "", "message": "",
@@ -133,6 +161,7 @@ def create_app(cfg: Config = None) -> Flask:
         )
 
     @app.route("/messages/<int:message_id>")
+    @login_required
     def message_detail(message_id: int):
         row = db.get_message(cfg.db_path, message_id)
         if not row:
@@ -140,6 +169,7 @@ def create_app(cfg: Config = None) -> Flask:
         return render_template("message_detail.html", m=row)
 
     @app.route("/messages/<int:message_id>/cancel", methods=["POST"])
+    @login_required
     def cancel_message(message_id: int):
         if db.cancel_message(cfg.db_path, message_id):
             flash(f"Message #{message_id} cancelled.", "success")
@@ -148,6 +178,7 @@ def create_app(cfg: Config = None) -> Flask:
         return redirect(url_for("message_detail", message_id=message_id))
 
     @app.route("/messages/<int:message_id>/retry", methods=["POST"])
+    @login_required
     def retry_message(message_id: int):
         if db.retry_message(cfg.db_path, message_id):
             flash(f"Message #{message_id} requeued.", "success")
@@ -156,6 +187,7 @@ def create_app(cfg: Config = None) -> Flask:
         return redirect(url_for("message_detail", message_id=message_id))
 
     @app.route("/import", methods=["GET", "POST"])
+    @login_required
     def import_csv_view():
         summary = None
         error = None
@@ -178,10 +210,12 @@ def create_app(cfg: Config = None) -> Flask:
 
     # ----- Address book -----
     @app.route("/contacts")
+    @login_required
     def contacts_list():
         return render_template("contacts.html", contacts=db.list_contacts(cfg.db_path))
 
     @app.route("/contacts/new", methods=["GET", "POST"])
+    @login_required
     def contact_new():
         form = {"name": "", "phone": "", "notes": ""}
         errors = {}
@@ -197,6 +231,7 @@ def create_app(cfg: Config = None) -> Flask:
         return render_template("contact_form.html", form=form, errors=errors, contact=None)
 
     @app.route("/contacts/<int:contact_id>/edit", methods=["GET", "POST"])
+    @login_required
     def contact_edit(contact_id: int):
         c = db.get_contact(cfg.db_path, contact_id)
         if not c:
@@ -215,6 +250,7 @@ def create_app(cfg: Config = None) -> Flask:
         return render_template("contact_form.html", form=form, errors=errors, contact=c)
 
     @app.route("/contacts/<int:contact_id>/delete", methods=["POST"])
+    @login_required
     def contact_delete(contact_id: int):
         if db.delete_contact(cfg.db_path, contact_id):
             flash(f"Deleted contact #{contact_id}.", "success")

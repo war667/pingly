@@ -4,9 +4,12 @@ services:
     image: pingly:latest
     container_name: pingly-web
     command: ["python", "app.py", "web"]
-    env_file: .env
+    env_file:
+      - .env
+      - auth.env
     environment:
       PINGLY_DB: /data/pingly.db
+      TZ: America/Denver
     ports:
       - "8080:5000"
     volumes:
@@ -17,9 +20,12 @@ services:
     image: pingly:latest
     container_name: pingly-worker
     command: ["python", "app.py", "worker"]
-    env_file: .env
+    env_file:
+      - .env
+      - auth.env
     environment:
       PINGLY_DB: /data/pingly.db
+      TZ: America/Denver
     volumes:
       - pingly-data:/data
     depends_on:

@@ -315,3 +315,14 @@ button.link.danger { color: var(--danger); }
     .messages td { border: none; padding: 4px 0; }
     .messages td.preview::before { content: "Message: "; color: var(--muted); font-weight: 500; }
 }
+
+/* ---------- Login page ---------- */
+.login-page { background: var(--bg-gradient); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.login-wrap { width: 100%; max-width: 400px; padding: 24px; }
+.login-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 40px 36px; box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+.login-brand { font-size: 22px; font-weight: 700; margin-bottom: 24px; }
+.login-brand a { color: var(--primary); text-decoration: none; }
+.login-title { font-size: 20px; font-weight: 600; margin: 0 0 20px; }
+.login-err { margin-bottom: 16px; }
+.nav-logout { background: none; border: 1px solid rgba(255,255,255,.35); color: inherit; border-radius: 6px; padding: 5px 12px; font-size: 14px; font-family: inherit; cursor: pointer; }
+.nav-logout:hover { background: rgba(255,255,255,.15); }

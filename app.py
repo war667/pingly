@@ -162,6 +162,17 @@ def cmd_web(args, cfg):
     app.run(host=cfg.flask_host, port=cfg.flask_port, debug=args.debug)
 
 
+def cmd_hash_password(args, cfg):
+    import getpass
+    from werkzeug.security import generate_password_hash
+    password = getpass.getpass("Enter password to hash: ")
+    confirm = getpass.getpass("Confirm password: ")
+    if password != confirm:
+        print("Passwords do not match.", file=sys.stderr)
+        sys.exit(1)
+    print(generate_password_hash(password, method="pbkdf2:sha256"))
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="pingly", description="Personal SMS scheduling via Twilio.")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -198,6 +209,9 @@ def build_parser():
     sp = sub.add_parser("web", help="Run the Flask web UI.")
     sp.add_argument("--debug", action="store_true")
     sp.set_defaults(func=cmd_web)
+
+    sp = sub.add_parser("hash-password", help="Generate a password hash for PINGLY_PASSWORD_HASH.")
+    sp.set_defaults(func=cmd_hash_password)
 
     sp = sub.add_parser("variety", help="Manage the daily message variety engine.")
     sp.add_argument("--preview", type=int, metavar="N", help="Preview next N messages without changing state (default 8).")
