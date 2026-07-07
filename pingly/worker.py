@@ -1,4 +1,5 @@
 import logging
+import pathlib
 import signal
 import time
 from datetime import datetime
@@ -7,11 +8,13 @@ from . import db
 from .config import Config
 from .twilio_client import send_sms
 from .validators import next_occurrence
+from .health import HEALTH_SENTINEL, get_health_message
 from .variety import SENTINEL, get_daily_message
 
 log = logging.getLogger("pingly.worker")
 
 POLL_INTERVAL_SECONDS = 30
+HEARTBEAT_FILE = pathlib.Path("/tmp/pingly.heartbeat")
 
 
 def _maybe_schedule_next(cfg: Config, row) -> None:
@@ -56,6 +59,9 @@ def _tick(cfg: Config, force_dry_run: bool) -> int:
             if body == SENTINEL:
                 body = get_daily_message(cfg.db_path)
                 log.info("Variety engine picked message for id=%s", mid)
+            elif body == HEALTH_SENTINEL:
+                body = get_health_message(cfg.db_path)
+                log.info("Health report generated for id=%s", mid)
             result = send_sms(cfg, row["phone"], body, force_dry_run=force_dry_run)
         except Exception as e:
             log.exception("Worker crashed while sending message id=%s", mid)
@@ -99,6 +105,7 @@ def run_worker(cfg: Config, force_dry_run: bool = False, poll_interval: int = PO
     signal.signal(signal.SIGTERM, _stop)
 
     while not stopping["flag"]:
+        HEARTBEAT_FILE.touch()
         try:
             n = _tick(cfg, force_dry_run=force_dry_run)
             if n:

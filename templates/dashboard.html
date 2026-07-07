@@ -21,6 +21,20 @@
     {% endif %}
 </div>
 
+<div class="toolbar">
+    <form method="post" action="{{ url_for('toggle_health_check') }}" class="inline-form">
+        <button type="submit" class="toolbar-action toolbar-toggle {% if health_check_active %}toggle-on{% endif %}">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            Daily Health Check
+        </button>
+    </form>
+    <a class="toolbar-action" href="https://console.twilio.com/us1/monitor/logs/sms" target="_blank" rel="noopener">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Twilio SMS Logs
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </a>
+</div>
+
 {% if messages %}
 <table class="messages">
     <thead>

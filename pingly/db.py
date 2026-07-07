@@ -171,32 +171,34 @@ def claim_due_messages(db_path: str, now: datetime) -> List[sqlite3.Row]:
 
 
 def mark_sent(db_path: str, message_id: int, twilio_sid: Optional[str]) -> None:
+    now = datetime.now()
     with connect(db_path) as conn:
         conn.execute(
             """
             UPDATE messages
                SET status='sent',
                    twilio_sid=?,
-                   sent_at=CURRENT_TIMESTAMP,
-                   updated_at=CURRENT_TIMESTAMP,
+                   sent_at=?,
+                   updated_at=?,
                    error_message=NULL
              WHERE id = ?
             """,
-            (twilio_sid, message_id),
+            (twilio_sid, now, now, message_id),
         )
 
 
 def mark_failed(db_path: str, message_id: int, error: str) -> None:
+    now = datetime.now()
     with connect(db_path) as conn:
         conn.execute(
             """
             UPDATE messages
                SET status='failed',
                    error_message=?,
-                   updated_at=CURRENT_TIMESTAMP
+                   updated_at=?
              WHERE id = ?
             """,
-            (error, message_id),
+            (error, now, message_id),
         )
 
 
@@ -240,6 +242,23 @@ def delete_contact(db_path: str, contact_id: int) -> bool:
     with connect(db_path) as conn:
         cur = conn.execute("DELETE FROM contacts WHERE id=?", (contact_id,))
         return cur.rowcount == 1
+
+
+def is_health_check_active(db_path: str) -> bool:
+    with connect(db_path) as conn:
+        row = conn.execute(
+            "SELECT 1 FROM messages WHERE message = '__health__' AND status = 'pending' LIMIT 1"
+        ).fetchone()
+        return row is not None
+
+
+def cancel_health_checks(db_path: str) -> int:
+    with connect(db_path) as conn:
+        cur = conn.execute(
+            "UPDATE messages SET status='cancelled', updated_at=CURRENT_TIMESTAMP "
+            "WHERE message = '__health__' AND status = 'pending'"
+        )
+        return cur.rowcount
 
 
 def counts_by_status(db_path: str) -> dict:

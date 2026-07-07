@@ -1,7 +1,7 @@
 import io
 import logging
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from flask import (
@@ -96,7 +96,31 @@ def create_app(cfg: Config = None) -> Flask:
             messages=messages,
             counts=counts,
             status_filter=status_filter,
+            health_check_active=db.is_health_check_active(cfg.db_path),
         )
+
+    @app.route("/health-check/toggle", methods=["POST"])
+    @login_required
+    def toggle_health_check():
+        currently_active = db.is_health_check_active(cfg.db_path)
+        if currently_active:
+            db.cancel_health_checks(cfg.db_path)
+            flash("Daily health check turned OFF.", "success")
+        else:
+            now = datetime.now()
+            next_send = now.replace(hour=17, minute=30, second=0, microsecond=0)
+            if next_send <= now:
+                next_send += timedelta(days=1)
+            db.insert_message(
+                cfg.db_path,
+                name="Health Check",
+                phone="+18012309944",
+                message="__health__",
+                send_at=next_send,
+                recurrence="daily",
+            )
+            flash(f"Daily health check turned ON — first send {next_send.strftime('%b %-d at %-I:%M %p')}.", "success")
+        return redirect(url_for("dashboard"))
 
     @app.route("/messages/new", methods=["GET", "POST"])
     @login_required

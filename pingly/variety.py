@@ -33,6 +33,20 @@ EXPANDED_POOL = [
     "Evening check-in: still obsessed with you. Status unchanged.",
     "If today was tough, I've got you. If it was great, I want to hear about it.",
     "Just a little 6:23 love note from your person to yours.",
+    "6:23 and I just wanted you to know I picked you today, same as every day. 💛",
+    "Hey Baby Beaks. You crossed my mind today. And yesterday. And the day before that.",
+    "It's 6:23 somewhere — wait, it's 6:23 everywhere right now. And I'm thinking of you. 😘",
+    "Daily reminder: you are deeply, embarrassingly loved. Carry on.",
+    "6:23! The minute I get to tell you again that you're my person. 🥰",
+    "Not a lot to report — just love you. Same as yesterday. Same as tomorrow.",
+    "Hi. You're my favorite. That's all. Have a great night. 💛",
+    "6:23 check-in: I'm still yours. Everything's good here.",
+    "6:23! Made it to another one. Hope your day was exactly what you needed.",
+    "Just a 6:23 ping from someone who thinks about you way too much. 💛",
+    "Today's forecast: 100% chance I love you. No change expected.",
+    "No agenda. No updates. Just love you and wanted to say it.",
+    "You make ordinary days feel special, Baby Beaks. Even the rough ones.",
+    "Hey you. Yeah, you. You're amazing and I love you. That's the whole message.",
 ]
 
 # Special-day overrides — keyed MM-DD. These do NOT consume rotation state.
