@@ -76,10 +76,12 @@ def _tick(cfg: Config, force_dry_run: bool) -> int:
             else:
                 db.mark_sent(cfg.db_path, mid, twilio_sid=result.sid)
                 log.info("Sent id=%s sid=%s", mid, result.sid)
-            _maybe_schedule_next(cfg, row)
         else:
             db.mark_failed(cfg.db_path, mid, result.error or "Unknown error")
             log.error("Failed id=%s: %s", mid, result.error)
+        # Always schedule the next occurrence for recurring messages so a
+        # transient send failure doesn't kill the entire series.
+        _maybe_schedule_next(cfg, row)
 
     return len(claimed)
 
